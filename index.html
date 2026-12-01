@@ -221,7 +221,7 @@
           <button id="menuBtn_auditoriaEliminaciones" onclick="toggleSidebarMenu(); ejecutarAccionModulo('auditoriaEliminaciones')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-rose-700 dark:text-rose-400 font-medium flex items-center gap-2">
             <span>🛡️</span> Auditoría de Tickets Borrados
           </button>
-          <button id="repMenu" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-teal-600 dark:text-teal-400 font-medium" onclick="repOpen()">📦 Reposición de Mercadería <small id="repMenuEstado" class="block text-xs opacity-75" role="status">Verificando acceso…</small></button>
+          <button id="repMenu" class="hidden w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-teal-600 dark:text-teal-400 font-medium" onclick="repOpen()">📦 Reposición de Mercadería <small id="repMenuEstado" class="block text-xs opacity-75" role="status">Verificando acceso…</small></button>
           <button id="menuBtn_gestionarPermisos" onclick="toggleSidebarMenu(); ejecutarAccionModulo('gestionarPermisos')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-blue-700 dark:text-blue-400 font-medium flex items-center gap-2">
             <span>🛡️</span> Gestión de Usuarios
           </button>
@@ -327,7 +327,7 @@
   <div id="modalCostosProveedores" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-2xl w-full max-w-4xl overflow-y-auto max-h-[90vh]">
       <div class="flex justify-between items-center mb-4 border-b dark:border-slate-700 pb-2">
-        <h3 class="text-xl font-bold text-slate-800 dark:text-white">💰 Gestión Inteligente de Costos y Proveedores · V2.2.8</h3>
+        <h3 class="text-xl font-bold text-slate-800 dark:text-white">💰 Gestión Inteligente de Costos y Proveedores · V2.2.9</h3>
         <button onclick="cerrarModalCostosProveedores()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
       </div>
       
@@ -1859,7 +1859,6 @@
     }
 
     async function verificarYAplicarPermisos(email) {
-      void repAccess();
       const emailLower = email.toLowerCase();
       const esAdminEspecial = emailLower === 'admini@pos.com' || emailLower === 'admine@pos.com' || emailLower === 'adminr@pos.com';
       const contenedorAdminSidebar = document.getElementById('contenedorMenuAdminSidebar');
@@ -1880,6 +1879,7 @@
       if (esAdminEspecial) {
         if (contenedorAdminSidebar) contenedorAdminSidebar.classList.remove('hidden');
         Object.keys(botonesModulos).forEach(key => { if (botonesModulos[key]) botonesModulos[key].classList.remove('hidden'); });
+        await repAccess();
         return;
       }
 
@@ -1903,6 +1903,7 @@
           }
         }
       } catch (e) {}
+      await repAccess();
     }
 
     async function abrirModalAuditoriaEliminaciones() {
@@ -4179,7 +4180,7 @@ window.addEventListener('load', () => {
 
     async function cerrarSesion() {
       cerrarAnalisisVentas();
-      repClose(); document.getElementById("repMenu").classList.add("hidden");
+      ++repEpoch; repClose(); document.getElementById("repMenu").classList.add("hidden");
       await _supabase.auth.signOut();
       document.getElementById('posSection').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
@@ -4206,7 +4207,7 @@ window.addEventListener('load', () => {
 let repAdmin=false, repBusy=false, repRows=[], repRetry=null, repEpoch=0;
 const repEl=id=>document.getElementById(id);
 async function repRPC(name,args={}) { const {data,error}=await _supabase.rpc(name,args); if(error) throw Error(error.message); return data; }
-async function repAccess(){const epoch=++repEpoch;const status=repEl('repMenuEstado');status.textContent='Verificando acceso…';try{const allowed=await repRPC('tiene_permiso_reposicion');if(epoch===repEpoch)status.textContent=allowed===true?'Acceso habilitado':'Sin permiso de reposición';}catch(e){if(epoch===repEpoch)status.textContent='Error al verificar: '+e.message;}}
+async function repAccess(){const epoch=++repEpoch;const status=repEl('repMenuEstado'),menu=repEl('repMenu');status.textContent='Verificando acceso…';menu.classList.add('hidden');try{const allowed=await repRPC('tiene_permiso_reposicion');if(epoch!==repEpoch)return;status.textContent=allowed===true?'Acceso habilitado':'Sin permiso de reposición';menu.classList.toggle('hidden',allowed!==true);if(allowed===true)repEl('contenedorMenuAdminSidebar').classList.remove('hidden');}catch(e){if(epoch===repEpoch)status.textContent='Error al verificar: '+e.message;}}
 
 let repGestionEpoch=0;
 async function repGestionCargar(email){
